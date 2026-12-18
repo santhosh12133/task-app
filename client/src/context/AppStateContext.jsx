@@ -9,48 +9,49 @@ import { getErrorMessage } from '../utils/error';
 const AppStateContext = createContext(null);
 
 export function AppStateProvider({ children }) {
-  const { isAuthenticated } = useAuth();
+  const { user } = useAuth();
+  return <Workspace key={user?._id || user?.email || 'guest'} signedIn={Boolean(user)}>{children}</Workspace>;
+}
+
+function Workspace({ children, signedIn }) {
   const [tasks, setTasks] = useState([]);
   const [notes, setNotes] = useState([]);
   const [dashboard, setDashboard] = useState(null);
   const [schedule, setSchedule] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(signedIn);
   const [error, setError] = useState('');
 
-  const refresh = useCallback(async () => {
-    if (!isAuthenticated) {
-      setTasks([]);
-      setNotes([]);
-      setDashboard(null);
-      setSchedule([]);
-      setError('');
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const [tasksData, notesData, dashboardData, scheduleData] = await Promise.all([
+  const loadWorkspace = useCallback((signal) => {
+    if (!signedIn) return Promise.resolve();
+    return Promise.all([
         fetchTasks(),
         fetchNotes(),
         fetchDashboardOverview(),
         fetchDailySchedule(),
-      ]);
+    ]).then(([tasksData, notesData, dashboardData, scheduleData]) => {
+      if (signal?.aborted) return;
       setTasks(tasksData);
       setNotes(notesData);
       setDashboard(dashboardData);
       setSchedule(scheduleData);
       setError('');
-    } catch (error) {
-      setError(getErrorMessage(error, 'Unable to load your workspace right now.'));
-    } finally {
-      setLoading(false);
-    }
-  }, [isAuthenticated]);
+    }).catch((error) => {
+      if (!signal?.aborted) setError(getErrorMessage(error, 'Unable to load your workspace right now.'));
+    }).finally(() => {
+      if (!signal?.aborted) setLoading(false);
+    });
+  }, [signedIn]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    const controller = new AbortController();
+    loadWorkspace(controller.signal);
+    return () => controller.abort();
+  }, [loadWorkspace]);
+
+  const refresh = useCallback(() => {
+    if (signedIn) setLoading(true);
+    return loadWorkspace();
+  }, [loadWorkspace, signedIn]);
 
   const value = useMemo(
     () => ({
@@ -66,7 +67,7 @@ export function AppStateProvider({ children }) {
       error,
       refresh,
     }),
-    [dashboard, error, loading, notes, schedule, tasks]
+    [dashboard, error, loading, notes, schedule, tasks, refresh]
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

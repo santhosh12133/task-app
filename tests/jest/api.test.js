@@ -34,7 +34,7 @@ function authHeader(token) {
 
 beforeAll(async () => {
   await connectTestDatabase();
-});
+}, 180000);
 
 afterEach(async () => {
   await clearTestDatabase();

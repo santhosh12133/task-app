@@ -17,16 +17,22 @@ function sanitizeValue(value) {
   }
 
   if (typeof value === 'string') {
-    return value.replace(/\u0000/g, '').trim();
+    return value.replaceAll('\u0000', '').trim();
   }
 
   return value;
 }
 
+// Express 5 exposes query as a getter. Store the parsed value on this request
+// so handlers see the same sanitized fields that the schema validated.
+function setQuery(req, value) {
+  Object.defineProperty(req, 'query', { value, configurable: true, enumerable: true, writable: true });
+}
+
 function sanitizeRequest(req, res, next) {
   req.body = sanitizeValue(req.body || {});
   req.params = sanitizeValue(req.params || {});
-  req.query = sanitizeValue(req.query || {});
+  setQuery(req, sanitizeValue(req.query || {}));
   next();
 }
 
@@ -42,7 +48,7 @@ function validateRequest({ body, params, query }) {
       }
 
       if (query) {
-        req.query = query.parse(req.query || {});
+        setQuery(req, query.parse(req.query || {}));
       }
 
       next();

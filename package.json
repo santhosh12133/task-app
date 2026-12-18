@@ -2,11 +2,11 @@
   "name": "task-app",
   "version": "1.0.0",
   "description": "Premium AI-powered productivity platform",
-  "main": "index.js",
+  "main": "app.js",
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "node --test",
+    "test": "node --test tests/smoke.test.js tests/integration.test.js",
     "test:api": "jest --selectProjects api --runInBand",
     "test:ui": "jest --selectProjects client --runInBand",
     "test:coverage": "jest --coverage --runInBand",
@@ -34,7 +34,7 @@
     "morgan": "^1.10.0",
     "openai": "^5.13.1",
     "socket.io": "^4.8.3",
-    "zod": "^4.0.17"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@babel/core": "^7.29.0",

@@ -17,6 +17,13 @@ module.exports = {
     {
       displayName: 'client',
       testEnvironment: 'jsdom',
+      // Use one React runtime across the root test tools and client components.
+      moduleNameMapper: {
+        '^react$': '<rootDir>/node_modules/react',
+        '^react/(.*)$': '<rootDir>/node_modules/react/$1',
+        '^react-dom$': '<rootDir>/node_modules/react-dom',
+        '^react-dom/(.*)$': '<rootDir>/node_modules/react-dom/$1',
+      },
       testMatch: ['<rootDir>/client/src/**/*.test.jsx'],
       setupFilesAfterEnv: ['<rootDir>/client/src/test/setupTests.js'],
       collectCoverageFrom: [

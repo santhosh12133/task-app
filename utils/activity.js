@@ -12,7 +12,7 @@ async function recordActivity({ userId, type, title, meta = {} }) {
       title,
       meta,
     });
-  } catch (error) {
+  } catch {
     return null;
   }
 }

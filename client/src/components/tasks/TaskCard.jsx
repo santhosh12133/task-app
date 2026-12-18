@@ -3,7 +3,6 @@ import { CheckCircle2, Circle, GripVertical, MoreHorizontal, Sparkles, Tag, Cloc
 import { Draggable } from '@hello-pangea/dnd';
 import { motion } from 'framer-motion';
 import Badge from '../ui/Badge';
-import Button from '../ui/Button';
 import Card from '../ui/Card';
 import { formatDate } from '../../utils/date';
 
