@@ -27,7 +27,7 @@ test.describe('Workspace with a simulated API', () => {
   test.beforeEach(async ({ page }) => {
     const user = { _id: 'local-user', name: 'Test User', email: 'user@example.test' };
     const tasks = [];
-    await page.route('**/api/**', async route => {
+    await page.route(url => url.pathname.startsWith('/api/'), async route => {
       const req = route.request();
       const path = new URL(req.url()).pathname;
       if (path === '/api/tasks' && req.method() === 'POST') {
