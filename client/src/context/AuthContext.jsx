@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
         if (active) {
           setUser(currentUser);
         }
-      } catch (error) {
+      } catch {
         localStorage.removeItem('orion_token');
         if (active) {
           setToken(null);

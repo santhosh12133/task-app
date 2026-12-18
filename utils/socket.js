@@ -28,7 +28,7 @@ function initSocket(server) {
       const payload = verifyAccessToken(token);
       socket.userId = payload.sub;
       return next();
-    } catch (error) {
+    } catch {
       return next();
     }
   });

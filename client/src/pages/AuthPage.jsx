@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, Sparkles, ShieldCheck, Zap, Mail, Lock } from 'lucide-react';
+import { ArrowRight, Sparkles } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import Input from '../components/ui/Input';
 import Button from '../components/ui/Button';
 import FieldError from '../components/ui/FieldError';
 
@@ -27,7 +28,7 @@ const schema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters'),
 });
 
-export default function AuthPage({ onSignIn, onSignUp, onGoogleLogin, onForgotPassword, loading }) {
+export default function AuthPage({ onSignIn, onSignUp, onGoogleLogin, onForgotPassword, loading, notice }) {
   const [mode, setMode] = useState('login');
   const [googleReady, setGoogleReady] = useState(false);
   const googleButtonRef = useRef(null);
@@ -44,9 +45,10 @@ export default function AuthPage({ onSignIn, onSignUp, onGoogleLogin, onForgotPa
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
     if (!clientId) return;
 
+    let active = true;
     loadGoogleScript(clientId)
       .then(() => {
-        setGoogleReady(Boolean(window.google?.accounts?.id));
+        if (!active || !window.google?.accounts?.id) return;
         try {
           window.google.accounts.id.initialize({
             client_id: clientId,
@@ -58,16 +60,18 @@ export default function AuthPage({ onSignIn, onSignUp, onGoogleLogin, onForgotPa
           if (googleButtonRef.current) {
             window.google.accounts.id.renderButton(googleButtonRef.current, { theme: 'outline', size: 'large' });
           }
-        } catch (e) {
-          // ignore initialization errors
+          setGoogleReady(true);
+        } catch {
+          setGoogleReady(false);
         }
       })
-      .catch(() => setGoogleReady(false));
+      .catch(() => { if (active) setGoogleReady(false); });
+    return () => { active = false; };
   }, [onGoogleLogin]);
 
   async function submit(values) {
-    if (mode === 'signup' && !values.name?.trim()) {
-      form.setError('name', { message: 'Your name is required' });
+    if (mode === 'signup' && (values.name?.trim().length || 0) < 2) {
+      form.setError('name', { message: 'Enter at least two characters for your name' });
       return;
     }
 
@@ -109,5 +113,55 @@ export default function AuthPage({ onSignIn, onSignUp, onGoogleLogin, onForgotPa
         />
       </div>
 
-      <div className="relative w-full max-w-6xl">
+      <motion.main variants={containerVariants} initial="hidden" animate="visible"
+        className="relative grid w-full max-w-4xl items-center gap-8 md:grid-cols-2 md:gap-16">
+        <motion.div variants={itemVariants}>
+          <p className="mb-5 flex items-center gap-2 font-semibold text-accent"><Sparkles aria-hidden="true" /> Orion</p>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+            {mode === 'login' ? 'Welcome back' : 'Create your workspace'}
+          </h1>
+          <p className="mt-4 text-muted">Keep your tasks, notes and daily schedule together.</p>
+        </motion.div>
+        <motion.div variants={itemVariants} className="rounded-3xl border border-line bg-panel p-6 shadow-glass sm:p-8">
+          <form className="space-y-4" onSubmit={form.handleSubmit(submit)} noValidate>
+            {mode === 'signup' && (
+              <div>
+                <label htmlFor="name">Full name</label>
+                <Input id="name" autoComplete="name" {...form.register('name')} />
+                <FieldError message={form.formState.errors.name?.message} />
+              </div>
+            )}
+            <div>
+              <label htmlFor="email">Email</label>
+              <Input id="email" type="email" autoComplete="email" {...form.register('email')} />
+              <FieldError message={form.formState.errors.email?.message} />
+            </div>
+            <div>
+              <label htmlFor="password">Password</label>
+              <Input id="password" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} {...form.register('password')} />
+              <FieldError message={form.formState.errors.password?.message} />
+            </div>
+            {mode === 'login' && (
+              <button type="button" className="text-sm text-accent" onClick={async () => {
+                if (await form.trigger('email')) await onForgotPassword(form.getValues('email'));
+              }}>Forgot password?</button>
+            )}
+            {notice && <p role="status" className="text-sm">{notice}</p>}
+            <Button type="submit" className="w-full" disabled={loading || form.formState.isSubmitting}>
+              {mode === 'login' ? 'Log in' : 'Create account'} <ArrowRight size={16} aria-hidden="true" />
+            </Button>
+          </form>
+          <div ref={googleButtonRef} className={googleReady ? 'mt-4 flex justify-center' : ''} />
+          <p className="mt-5 text-center text-sm">
+            {mode === 'login' ? 'New to Orion? ' : 'Already have an account? '}
+            <button className="font-semibold text-accent" type="button" onClick={() => {
+              form.clearErrors();
+              form.resetField('password');
+              setMode(mode === 'login' ? 'signup' : 'login');
+            }}>{mode === 'login' ? 'Sign up' : 'Log in'}</button>
+          </p>
+        </motion.div>
+      </motion.main>
+    </div>
+  );
 }

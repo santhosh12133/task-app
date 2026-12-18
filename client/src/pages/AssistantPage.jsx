@@ -1,7 +1,6 @@
 import { motion } from 'framer-motion';
 import { Sparkles, Clock, Download, Zap, Brain } from 'lucide-react';
 import Card from '../components/ui/Card';
-import Button from '../components/ui/Button';
 import AiAssistant from '../components/assistant/AiAssistant';
 
 export default function AssistantPage({ onGenerate, onAsk, onPrioritize, schedule }) {

@@ -111,11 +111,12 @@ export default function TasksPage({
               {/* Filters Grid */}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="text-xs font-semibold text-muted uppercase tracking-wide block mb-2">
+                  <label htmlFor="filter-priority" className="text-xs font-semibold text-muted uppercase tracking-wide block mb-2">
                     <Filter className="inline h-3.5 w-3.5 mr-1" />
                     Priority
                   </label>
                   <select
+                    id="filter-priority"
                     aria-label="Filter by priority"
                     className="w-full px-4 py-2.5 rounded-lg bg-panel/50 border border-accent/10 text-text focus:border-accent/30 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all duration-200"
                     value={filters.priority}
@@ -131,11 +132,12 @@ export default function TasksPage({
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-muted uppercase tracking-wide block mb-2">
+                  <label htmlFor="filter-status" className="text-xs font-semibold text-muted uppercase tracking-wide block mb-2">
                     <SlidersHorizontal className="inline h-3.5 w-3.5 mr-1" />
                     Status
                   </label>
                   <select
+                    id="filter-status"
                     aria-label="Filter by status"
                     className="w-full px-4 py-2.5 rounded-lg bg-panel/50 border border-accent/10 text-text focus:border-accent/30 focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all duration-200"
                     value={filters.status}

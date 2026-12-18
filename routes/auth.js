@@ -83,26 +83,21 @@ router.post('/login', validateRequest({ body: authSchemas.login }), async (req, 
 
 router.post('/google', validateRequest({ body: authSchemas.google }), async (req, res, next) => {
   try {
-    const { idToken, name, email, picture } = req.body;
-    let profile = { name, email, picture };
-    if (idToken && env.googleClientId) {
-      const client = new OAuth2Client(env.googleClientId);
-      const ticket = await client.verifyIdToken({
-        idToken,
-        audience: env.googleClientId,
-      });
-      const payload = ticket.getPayload();
-      profile = {
-        name: payload.name,
-        email: payload.email,
-        picture: payload.picture,
-      };
-    } else if (idToken && env.isProduction) {
-      return res.status(400).json({ message: 'Google login is not configured correctly' });
+    const { idToken } = req.body;
+    if (!env.googleClientId) {
+      return res.status(503).json({ message: 'Google login is not configured' });
     }
 
-    if (!profile.email) {
-      return res.status(400).json({ message: 'Google login failed' });
+    const client = new OAuth2Client(env.googleClientId);
+    let profile;
+    try {
+      const ticket = await client.verifyIdToken({ idToken, audience: env.googleClientId });
+      profile = ticket.getPayload();
+    } catch {
+      return res.status(401).json({ message: 'Google sign-in could not be verified' });
+    }
+    if (!profile?.email || !profile.email_verified || !profile.sub) {
+      return res.status(401).json({ message: 'A verified Google email is required' });
     }
 
     let user = await User.findOne({ email: profile.email.toLowerCase() });
@@ -111,7 +106,7 @@ router.post('/google', validateRequest({ body: authSchemas.google }), async (req
         name: profile.name || 'Google User',
         email: profile.email.toLowerCase(),
         avatarUrl: profile.picture || '',
-        googleId: idToken ? crypto.createHash('sha256').update(idToken).digest('hex') : `google-${Date.now()}`,
+        googleId: profile.sub,
       });
     } else if (!user.avatarUrl && profile.picture) {
       user.avatarUrl = profile.picture;

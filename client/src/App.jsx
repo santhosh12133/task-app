@@ -251,6 +251,7 @@ export default function App() {
     return (
       <Suspense fallback={<div className="grid min-h-screen place-items-center bg-bg text-text">Loading authentication...</div>}>
         <AuthPage
+          notice={notice}
           loading={authLoading}
           onSignIn={async (payload) => {
             try {
@@ -311,7 +312,7 @@ export default function App() {
       case 'notes':
         return <NotesPage notes={notes} onCreateNote={handleNoteCreate} onUpdateNote={handleNoteUpdate} onDeleteNote={handleNoteDelete} />;
       case 'settings':
-        return <SettingsPage user={user} onSaveProfile={handleProfileSave} onLogout={logout} darkMode={darkMode} onToggleTheme={() => setDarkMode((value) => !value)} />;
+        return <SettingsPage key={JSON.stringify([user?._id, user?.name, user?.bio])} user={user} onSaveProfile={handleProfileSave} onLogout={logout} darkMode={darkMode} onToggleTheme={() => setDarkMode((value) => !value)} />;
       default:
         return (
           <DashboardPage

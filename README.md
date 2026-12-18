@@ -73,17 +73,17 @@ Create `client/.env` for frontend-specific values:
 
 ## Installation
 
-Install root dependencies:
+Use Node.js 24. Install the server and test dependencies from the project root.
 
 ```bash
-npm install --legacy-peer-deps
+npm ci
 ```
 
-Install client dependencies:
+Install the client dependencies in a separate step.
 
 ```bash
 cd client
-npm install --legacy-peer-deps
+npm ci
 cd ..
 ```
 
@@ -113,7 +113,7 @@ From project root:
 
 - `npm start` - start backend server
 - `npm run dev` - run backend in development mode
-- `npm test` - run Node test suites
+- `npm test` - run the smoke and HTTP integration tests without starting a separate API
 - `npm run test:api` - run API-focused Jest project
 - `npm run test:ui` - run client Jest project from root config
 - `npm run test:coverage` - run Jest with coverage
@@ -127,7 +127,7 @@ From `client/`:
 - `npm run dev` - Vite dev server
 - `npm run build` - production build
 - `npm run preview` - preview built app
-- `npm run test:e2e` - Playwright tests
+- `npm run test:e2e` - Playwright tests (run `npx playwright install chromium` in the client directory first)
 - `npm run test:e2e:ui` - Playwright UI mode
 - `npm run test:e2e:debug` - Playwright debug mode
 

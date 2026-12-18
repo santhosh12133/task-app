@@ -1,23 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Settings, Moon, Sun, Shield, Bell, Zap, LogOut, Save } from 'lucide-react';
-import Button from '../components/ui/Button';
 import Card from '../components/ui/Card';
 import FieldError from '../components/ui/FieldError';
 import Input from '../components/ui/Input';
 import Textarea from '../components/ui/Textarea';
-import Badge from '../components/ui/Badge';
 
 export default function SettingsPage({ user, onSaveProfile, onLogout, darkMode, onToggleTheme }) {
   const [name, setName] = useState(user?.name || '');
   const [bio, setBio] = useState(user?.bio || '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    setName(user?.name || '');
-    setBio(user?.bio || '');
-  }, [user?.bio, user?.name]);
 
   async function handleSave() {
     if (!name.trim()) {
@@ -96,10 +89,11 @@ export default function SettingsPage({ user, onSaveProfile, onLogout, darkMode, 
 
             <div className="space-y-5">
               <div>
-                <label className="text-xs font-semibold text-text uppercase tracking-wide mb-2 block">
+                <label htmlFor="profile-name" className="text-xs font-semibold text-text uppercase tracking-wide mb-2 block">
                   Full Name
                 </label>
                 <Input
+                  id="profile-name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   placeholder="Your full name"
@@ -108,10 +102,11 @@ export default function SettingsPage({ user, onSaveProfile, onLogout, darkMode, 
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-text uppercase tracking-wide mb-2 block">
+                <label htmlFor="profile-bio" className="text-xs font-semibold text-text uppercase tracking-wide mb-2 block">
                   Bio / Headline
                 </label>
                 <Textarea
+                  id="profile-bio"
                   value={bio}
                   onChange={(event) => setBio(event.target.value)}
                   placeholder="Tell us about yourself..."

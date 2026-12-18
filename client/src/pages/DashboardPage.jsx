@@ -7,10 +7,6 @@ import Button from '../components/ui/Button';
 export default function DashboardPage({ 
   dashboard, 
   tasks, 
-  onTaskToggle, 
-  onTaskEdit, 
-  onTaskDelete, 
-  onTaskAI, 
   onOpenTasks, 
   onOpenAssistant 
 }) {

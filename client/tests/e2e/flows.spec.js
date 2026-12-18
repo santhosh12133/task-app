@@ -1,132 +1,87 @@
 import { test, expect } from '@playwright/test';
 
-test.describe('UI Flows - Landing & Auth', () => {
-  test('landing page loads with auth options', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    const heading = page.locator('text=Welcome');
-    const loginBtn = page.locator('button:has-text("Log In")');
-    const signupBtn = page.locator('button:has-text("Sign Up")');
-    
-    expect(heading).toBeTruthy();
-    await page.screenshot({ path: 'test-results/screenshots/01-landing.png' });
-  });
-
-  test('auth page shows sign up form', async ({ page }) => {
-    await page.goto('/auth');
-    await page.waitForLoadState('networkidle');
-    
-    const emailInput = page.locator('input[placeholder*="email" i], input[type="email"]').first();
-    const passwordInput = page.locator('input[type="password"]').first();
-    const submitBtn = page.locator('button[type="submit"]').first();
-    
-    expect(emailInput).toBeTruthy();
-    expect(passwordInput).toBeTruthy();
-    await page.screenshot({ path: 'test-results/screenshots/02-auth-form.png' });
-  });
-
-  test('can toggle between login and signup', async ({ page }) => {
-    await page.goto('/auth');
-    await page.waitForLoadState('networkidle');
-    
-    const toggleLink = page.locator('a:has-text("Sign up here"), a:has-text("Log in here")').first();
-    if (toggleLink) {
-      await toggleLink.click();
-      await page.waitForLoadState('networkidle');
-    }
-    
-    await page.screenshot({ path: 'test-results/screenshots/03-auth-toggle.png' });
-  });
+test('landing page loads with auth options', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Log in' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign up' })).toBeVisible();
 });
 
-test.describe('UI Flows - Dashboard', () => {
-  test('dashboard layout renders correctly', async ({ page }) => {
-    // Note: This assumes a test user exists or uses mock auth
-    // In a real scenario, you'd mock the auth token
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    // Check for main dashboard elements
-    const sidebar = page.locator('nav, [role="navigation"]').first();
-    const mainContent = page.locator('main, [role="main"]').first();
-    
-    if (sidebar) {
-      await page.screenshot({ path: 'test-results/screenshots/04-dashboard-layout.png' });
-    }
-  });
-
-  test('task list renders without errors', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    // Wait for any task items or "no tasks" message
-    const taskItems = page.locator('[data-testid="task-item"], .task-card, li:has-text("Create"), li:has-text("task")');
-    const noTasksMsg = page.locator('text=no tasks, text=empty').first();
-    
-    await page.screenshot({ path: 'test-results/screenshots/05-task-list.png' });
-  });
+test('signup form requires an email and password', async ({ page }) => {
+  await page.goto('/auth');
+  await page.getByRole('button', { name: 'Sign up' }).click();
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('Enter a valid email address')).toBeVisible();
+  await expect(page.getByText('Password must be at least 8 characters')).toBeVisible();
 });
 
-test.describe('UI Flows - Task Interactions', () => {
-  test('can create a new task (UI only)', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    // Look for add task button
-    const addBtn = page.locator('button:has-text("Add"), button:has-text("New"), button:has-text("Create")').first();
-    if (addBtn) {
-      await addBtn.click();
-      await page.waitForLoadState('networkidle');
-      await page.screenshot({ path: 'test-results/screenshots/06-add-task.png' });
-    } else {
-      await page.screenshot({ path: 'test-results/screenshots/06-add-task-notfound.png' });
-    }
-  });
-
-  test('task drag-and-drop area visible', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    // Check for task list container
-    const taskContainer = page.locator('[role="list"], ul, .task-list').first();
-    if (taskContainer) {
-      await page.screenshot({ path: 'test-results/screenshots/07-task-container.png' });
-    }
-  });
+test('switching back to login hides the name field', async ({ page }) => {
+  await page.goto('/auth');
+  await page.getByRole('button', { name: 'Sign up' }).click();
+  await expect(page.getByLabel('Full name')).toBeVisible();
+  await page.getByRole('button', { name: 'Log in' }).click();
+  await expect(page.getByLabel('Full name')).toHaveCount(0);
 });
 
-test.describe('UI Flows - AI Assistant', () => {
+test.describe('Workspace with a simulated API', () => {
+  test.beforeEach(async ({ page }) => {
+    const user = { _id: 'local-user', name: 'Test User', email: 'user@example.test' };
+    const tasks = [];
+    await page.route('**/api/**', async route => {
+      const req = route.request();
+      const path = new URL(req.url()).pathname;
+      if (path === '/api/tasks' && req.method() === 'POST') {
+        const task = { ...req.postDataJSON(), _id: 'task-1', status: 'todo', completed: false };
+        tasks.push(task);
+        return route.fulfill({ status: 201, json: { task } });
+      }
+      const fixtures = {
+        '/api/auth/login': { user, token: 'local-session' },
+        '/api/auth/me': { user },
+        '/api/tasks': { tasks },
+        '/api/notes': { notes: [] },
+        '/api/dashboard/overview': { summary: {} },
+        '/api/ai/schedule': { schedule: [] },
+      };
+      if (!fixtures[path]) return route.abort();
+      return route.fulfill({ json: fixtures[path] });
+    });
+    await page.goto('/');
+    await page.getByLabel('Email').fill(user.email);
+    await page.getByLabel('Password', { exact: true }).fill('local-test-only');
+    await page.getByRole('button', { name: 'Log in' }).click();
+    await expect(page.getByRole('button', { name: 'Open tasks' })).toBeVisible();
+  });
+
+  test('dashboard shows navigation and workspace', async ({ page }) => {
+    await expect(page.getByRole('navigation', { name: 'Primary navigation' })).toBeVisible();
+    await expect(page.getByRole('main')).toBeVisible();
+  });
+
+  test('task list has an empty state', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open tasks' }).click();
+    await expect(page.getByRole('heading', { name: 'No tasks found' })).toBeVisible();
+  });
+
+  test('create a task and show the reorder area', async ({ page }) => {
+    await page.getByRole('button', { name: 'Open tasks' }).click();
+    await page.getByLabel('Task title').fill('Review the roadmap');
+    await page.getByRole('button', { name: 'Save task' }).click();
+    await expect(page.getByText('Review the roadmap', { exact: true })).toBeVisible();
+    await expect(page.getByText('Drag to reorder')).toBeVisible();
+  });
+
   test('AI assistant panel is accessible', async ({ page }) => {
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    // Look for AI button or panel
-    const aiBtn = page.locator('button:has-text("AI"), button[title*="AI"], [data-testid="ai-button"]').first();
-    if (aiBtn) {
-      await aiBtn.click();
-      await page.waitForLoadState('networkidle');
-      await page.screenshot({ path: 'test-results/screenshots/08-ai-panel.png' });
-    } else {
-      await page.screenshot({ path: 'test-results/screenshots/08-ai-panel-notfound.png' });
-    }
+    await page.getByRole('navigation').getByRole('button', { name: 'AI Assistant' }).click();
+    await expect(page.getByRole('heading', { name: 'AI Assistant' })).toBeVisible();
   });
 });
 
-test.describe('UI Flows - Responsive & Mobile', () => {
-  test('layout responsive on mobile viewport', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 667 });
+for (const width of [375, 768]) {
+  test('login fits the viewport at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 720 });
     await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    await page.screenshot({ path: 'test-results/screenshots/09-mobile-view.png' });
+    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Log in' })).toBeInViewport();
   });
-
-  test('layout responsive on tablet viewport', async ({ page }) => {
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto('/');
-    await page.waitForLoadState('networkidle');
-    
-    await page.screenshot({ path: 'test-results/screenshots/10-tablet-view.png' });
-  });
-});
+}

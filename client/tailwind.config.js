@@ -65,7 +65,7 @@ export default {
           '0%, 100%': { boxShadow: '0 0 20px rgba(59, 130, 246, 0.15)' },
           '50%': { boxShadow: '0 0 30px rgba(59, 130, 246, 0.25)' },
         },
-        pulse-slow: {
+        'pulse-slow': {
           '0%, 100%': { opacity: '1' },
           '50%': { opacity: '0.7' },
         },

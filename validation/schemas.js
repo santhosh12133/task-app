@@ -137,16 +137,9 @@ module.exports = {
       email: emailSchema,
       password: z.string().min(1, 'Password is required'),
     }),
-    google: z
-      .object({
-        idToken: optionalStringField({ max: 4096 }),
-        name: optionalStringField({ max: 80 }),
-        email: z.preprocess((value) => (value == null || value === '' ? undefined : value), emailSchema.optional()),
-        picture: optionalStringField({ max: 500 }),
-      })
-      .refine((value) => value.idToken || (value.email && value.name), {
-        message: 'Google identity token or profile data is required',
-      }),
+    google: z.object({
+      idToken: z.string().trim().min(1, 'A Google identity token is required').max(4096),
+    }),
     forgotPassword: z.object({
       email: emailSchema,
     }),
